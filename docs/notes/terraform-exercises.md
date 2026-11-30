@@ -13,6 +13,10 @@
 | 변경 | 실습 3에 참고 메모 3개 추가: `variables.tf`의 역할과 이름, `var.` 접두어, `data.` 접두어(실습 모음 페이지에서 추가한 내용 반영) (2026-11-26) |
 | 변경 | 실습 4 다음에 기초 연습 문제 5개 추가. 정답 코드 `fmt -check`·`validate`, 처음 plan 개수, 오류 메시지를 실제 출력으로 확인 (2026-11-28) |
 | 변경 | 실습 4에 참고 메모 3개 추가: `aws_ssm_parameter`, `count.index`, `each.key`·`each.value`(실습 모음 페이지에서 추가한 내용 반영, 오타 1곳 고침) (2026-11-28) |
+| 변경 | 기초 연습 문제에 참고 사이트 추가(Terraform 언어·명령 문서, AWS 프로바이더 6.74.0 문서. 주소와 내용 확인), 문제 1 힌트 1에 로그 그룹 문서 주소 (2026-11-28) |
+| 변경 | 실습 6에 backend 블록 참고 메모 5개 추가: 하는 일, 인자 뜻, `init -migrate-state`·`-reconfigure`, 옮긴 뒤 남는 파일, 부분 설정. Terraform 1.17 문서·변경 기록과 로컬 `init`·`plan` 오류 메시지로 확인 (2026-11-30) |
+| 변경 | 실습 7에 참고 메모 3개 추가: 상시 스택과 온디맨드 스택, `bootstrap/`에 들어가는 것, 온디맨드 스택끼리 참조(실습 모음 페이지에서 추가한 내용 반영) (2026-11-30) |
+| 변경 | 실습 9에 참고 메모 2개(`moved`, `removed`의 용도와 쓰는 때), 실습 10에 참고 메모 4개(폴더 구조 전후, `main.tf` 하나의 문제, 루트와 모듈에 둘 것, 모듈을 읽는 순서) 추가(실습 모음 페이지에서 추가한 내용 반영) (2026-11-30) |
 
 ---
 
@@ -702,7 +706,7 @@ resource "aws_ssm_parameter" "by_map" {
 | 4 | 같은 문자열을 두 번 쓰거나 다른 리소스의 값을 쓰는 곳은 참조·`var.`·`local.`로 바꾼다 | 실습 3 참고 메모의 접두어 표 |
 | 5 | `fmt` → `validate` → **요약 줄을 먼저 예상해 적고** `plan` | 예상과 다르면 왜 다른지 찾는다. 그게 공부다 |
 
-- 힌트와 정답은 접어 두었다. 10분 넘게 막히면 힌트 1, 그래도 막히면 힌트 2, 마지막에 정답을 연다.
+- 힌트와 정답은 접어 두었다. 10분 넘게 막히면 힌트 1, 그래도 막히면 힌트 2, 마지막에 정답을 연다. 힌트를 열기 전에 [참고 사이트](#참고-사이트)의 공식 문서를 먼저 찾아본다.
 - 폴더는 문제마다 만든다(`d1-log-group/` 등). 이전 실습 폴더의 lock 파일을 복사한 뒤 `init`하면 프로바이더를 다시 내려받지 않는다([Q14](qa-log.md#q14-terraformrc에-캐시-폴더를-설정하고-terraform-init을-했는데-프로바이더가-캐시에-저장됐는지-어떻게-확인해)). 예: 새 폴더에서 `cp ../04-count-foreach/.terraform.lock.hcl .`
 - 공통 코드([1.3](#13-공통-코드))는 모든 문제의 `main.tf` 맨 위에 둔다. 문제 2·4는 `Env = "prod"`를 `Env = var.env`로 바꾼다.
 - 정답 코드는 Terraform 1.17.1·AWS 프로바이더 6.74.0에서 `fmt -check`·`validate`를 통과했다. 처음 plan 개수와 표에 적은 오류 메시지도 실제 출력으로 확인했다(2026-11-28, 리소스는 만들지 않음).
@@ -714,6 +718,58 @@ resource "aws_ssm_parameter" "by_map" {
 | 3 | [오류 메시지 읽고 고치기](#문제-3-오류-메시지-읽고-고치기) | 접두어, 블록 문법, `${}` | 3 | 20분 |
 | 4 | [맵으로 앱 설정 넣기](#문제-4-맵으로-앱-설정-넣기) | `map` 변수, 맵 `for_each`, `for` 식 output | 3, 4 | 40분 |
 | 5 | [스위치로 켜고 끄기](#문제-5-스위치로-켜고-끄기) | `bool` 변수, `count = 조건 ? 1 : 0`, `[0]` | 3, 4 | 30분 |
+
+### 참고 사이트
+
+문제를 풀 때 여는 공식 문서다. 2026-11-28에 주소가 열리고 내용이 맞는지 확인했다. 문서는 영어다.
+
+**Terraform 언어 문서** (developer.hashicorp.com, v1.17.x. 설치된 1.17.1과 같다)
+
+| 찾는 것 | 문서 | 쓰는 문제 |
+|---|---|---|
+| 언어 문서 첫 화면(목차) | [Terraform Language Documentation](https://developer.hashicorp.com/terraform/language) | 전체 |
+| `resource` 블록에 쓸 수 있는 인자(`count`·`for_each` 포함) | [resource block reference](https://developer.hashicorp.com/terraform/language/block/resource) | 1~5 |
+| `data` 블록 | [data block reference](https://developer.hashicorp.com/terraform/language/block/data) | 3, 5 |
+| `variable` 블록(`type`, `default`, `description`, `validation`) | [variable block reference](https://developer.hashicorp.com/terraform/language/block/variable) | 2, 4, 5 |
+| `output` 블록 | [output block reference](https://developer.hashicorp.com/terraform/language/block/output) | 3, 4, 5 |
+| `locals` 블록 | [locals block reference](https://developer.hashicorp.com/terraform/language/block/locals) | 3, 4, 5 |
+| 변수에 값 넣기(`terraform.tfvars`, `-var-file`, 우선순위) | [Use input variables to add module arguments](https://developer.hashicorp.com/terraform/language/values/variables) | 4, 5 |
+| 접두어(`var.`, `local.`, `data.`)와 `count.index`·`each.key` | [References to Values](https://developer.hashicorp.com/terraform/language/expressions/references) | 3 |
+| 문자열 안에 값 끼워 넣기 `${...}` | [Strings and Templates](https://developer.hashicorp.com/terraform/language/expressions/strings)의 Interpolation | 3 |
+| 타입(`string`, `bool`, `list`, `set`, `map`) | [Types and Values](https://developer.hashicorp.com/terraform/language/expressions/types) | 4, 5 |
+| `count`와 `count.index` | [count reference](https://developer.hashicorp.com/terraform/language/meta-arguments/count) | 2, 5 |
+| `for_each`와 `each.key`·`each.value` | [for_each reference](https://developer.hashicorp.com/terraform/language/meta-arguments/for_each) | 2, 4 |
+| 조건식 `조건 ? 참일 때 : 거짓일 때` | [Conditional Expressions](https://developer.hashicorp.com/terraform/language/expressions/conditionals) | 5 |
+| `for` 식 `[for ...]`, `{for ... : k => v}` | [for Expressions](https://developer.hashicorp.com/terraform/language/expressions/for) | 4 |
+| `moved` 블록 | [moved block reference](https://developer.hashicorp.com/terraform/language/block/moved) | 2 |
+| 함수 목록 | [Built-in Functions](https://developer.hashicorp.com/terraform/language/functions) | |
+| 문제에 나오는 함수 | [length](https://developer.hashicorp.com/terraform/language/functions/length), [toset](https://developer.hashicorp.com/terraform/language/functions/toset), [keys](https://developer.hashicorp.com/terraform/language/functions/keys), [merge](https://developer.hashicorp.com/terraform/language/functions/merge) | 2, 4 |
+
+**명령**
+
+| 명령 | 문서 | 쓰는 문제 |
+|---|---|---|
+| `terraform fmt` | [terraform fmt command](https://developer.hashicorp.com/terraform/cli/commands/fmt) | 전체 |
+| `terraform validate` | [terraform validate command](https://developer.hashicorp.com/terraform/cli/commands/validate) | 1, 3 |
+| `terraform plan`(`-var`, `-var-file`) | [terraform plan command](https://developer.hashicorp.com/terraform/cli/commands/plan) | 전체 |
+| `terraform console` | [terraform console command](https://developer.hashicorp.com/terraform/cli/commands/console) | 1, 4 |
+
+**AWS 프로바이더 문서** (Registry, lock 파일과 같은 6.74.0)
+
+| 리소스 | 문서 | 쓰는 문제 |
+|---|---|---|
+| 프로바이더 첫 화면 | [AWS 프로바이더 6.74.0](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs) | 전체 |
+| `aws_ssm_parameter` | [resources/ssm_parameter](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/resources/ssm_parameter) | 1, 2, 4 |
+| `aws_s3_bucket` | [resources/s3_bucket](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/resources/s3_bucket) | 3, 5 |
+| `aws_s3_bucket_versioning` | [resources/s3_bucket_versioning](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/resources/s3_bucket_versioning) | 3 |
+| `aws_s3_bucket_public_access_block` | [resources/s3_bucket_public_access_block](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/resources/s3_bucket_public_access_block) | 5 |
+| `aws_caller_identity` (데이터 소스) | [data-sources/caller_identity](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/data-sources/caller_identity) | 3, 5 |
+
+- 문제 1의 로그 그룹 문서는 표에 넣지 않았다. 직접 찾는 것이 문제 1의 연습이다. 막히면 문제 1 힌트 1에 주소가 있다.
+- Registry 화면은 확인 도구로 열 수 없어서, 주소는 [1.6](#16-aws-프로바이더와-registry-문서)의 주소 규칙으로 만들었다. 같은 문서의 GitHub 원본(`v6.74.0` 태그)이 있는 것은 확인했다. Registry가 안 열리면 1.6의 GitHub 원본 주소로 본다.
+- 블록 문서(`block/...`)는 Configuration model 절에 쓸 수 있는 인자가 모여 있고, Specification 절에서 인자마다 설명한다.
+- `for_each` 문서에 따르면 목록(list)은 집합으로 저절로 바뀌지 않는다. 그래서 목록을 넘길 때는 `toset()`을 쓴다(문제 2).
+- 더 연습하고 싶으면 HashiCorp 공식 튜토리얼 [Get Started - AWS](https://developer.hashicorp.com/terraform/tutorials/aws-get-started)(6개)를 따라 한다.
 
 ### 문제 1. 처음 보는 리소스 쓰기
 
@@ -733,7 +789,7 @@ resource "aws_ssm_parameter" "by_map" {
 <details>
 <summary>힌트 1</summary>
 
-- Registry에서 `cloudwatch log group`으로 찾는다. 리소스 종류는 `aws_cloudwatch_log_group`이고, 문서 주소 끝은 `resources/cloudwatch_log_group`이다.
+- Registry에서 `cloudwatch log group`으로 찾는다. 리소스 종류는 `aws_cloudwatch_log_group`이고, 문서 주소 끝은 `resources/cloudwatch_log_group`이다([6.74.0 문서](https://registry.terraform.io/providers/hashicorp/aws/6.74.0/docs/resources/cloudwatch_log_group)).
 - "7일 보관"에 맞는 인자를 Argument Reference에서 찾는다. 이름에 `retention`이 들어 있다.
 
 </details>
@@ -1550,6 +1606,122 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
 
 </details>
 
+**참고 메모** (backend 블록 더 알기)
+
+<details>
+<summary><code>backend</code> 블록은 어디에 쓰고, 무슨 일을 하나?</summary>
+
+**state를 어디에 둘지 정하는 설정이다.** `terraform` 블록 안에만 쓰고, 한 폴더에 하나만 둔다. backend 블록이 없으면 `local` backend가 쓰여 폴더의 `terraform.tfstate`에 저장한다.
+
+| | backend 블록 없음 (`local`) | `backend "s3"` |
+|---|---|---|
+| state 위치 | 폴더의 `terraform.tfstate` | S3 객체(`bucket` 안의 `key` 경로) |
+| 잠금 | 내 PC 안에서만 막힌다 | `.tflock` 객체로, 어느 PC에서 실행하든 막힌다 |
+| 다른 PC·GitHub Actions에서 실행하면 | 장부가 없어서 이미 있는 리소스를 전부 새로 만들려 한다 | 같은 장부를 읽는다 |
+| 이전 장부 | `terraform.tfstate.backup` 하나 | 버킷 버전 관리로 전부 |
+
+- backend가 바꾸는 것은 **장부를 두는 곳**뿐이다. plan·apply 계산과 AWS API 호출은 여전히 내 PC에서 한다.
+- 진짜 프로젝트는 배포 러너(GitHub Actions)도 같은 장부를 읽어야 해서, 스택 9개 모두 `backend "s3"`를 쓴다.
+
+</details>
+
+<details>
+<summary><code>bucket</code>, <code>key</code>, <code>region</code>, <code>encrypt</code>, <code>use_lockfile</code>은 각각 무슨 뜻인가?</summary>
+
+| 인자 | 뜻 | 실습 6 값 |
+|---|---|---|
+| `bucket` (필수) | state를 넣을 버킷 이름 | `fitjob-practice-tfstate-<계정ID>` |
+| `key` (필수) | 버킷 안에서 state 파일의 경로(객체 이름) | `practice/state-bucket/terraform.tfstate` |
+| `region` (필수) | 버킷이 있는 리전 | `ap-northeast-2` |
+| `encrypt` | state 파일과 잠금 파일을 서버 측 암호화로 저장한다 | `true` |
+| `use_lockfile` | 실행하는 동안 `<key>.tflock` 객체를 만들어 잠근다. 기본값 `false` | `true` |
+
+**`key`는 스택마다 달라야 한다.** 두 폴더가 같은 `key`를 쓰면 한 장부를 서로 덮어쓴다. 그러면 한쪽의 plan이 다른 쪽 리소스를 "코드에 없다"며 지우려 든다. 실습 7에서 `bucket`은 그대로 두고 `key`만 `practice/network/...`, `practice/ondemand/...`로 바꾸는 이유다.
+
+**`region`은 provider 블록과 따로 적는다.** `terraform` 블록 안에서는 다른 블록을 참조할 수 없어서 provider의 `region`을 가져올 수 없다. `init` 출력에서도 `Initializing the backend...`가 `Initializing provider plugins...`보다 먼저 나온다. 자격 증명도 backend가 따로 찾지만, 환경 변수와 `~/.aws` 설정에서 찾는 방식이 provider와 같아서 이 실습에서는 따로 적을 것이 없다.
+
+**`encrypt`를 켜도 버킷 읽기 권한이 있는 사람은 장부를 평문으로 읽는다.** 서버 측 암호화는 AWS가 디스크에 저장할 때 암호화하는 것이고, 권한이 있으면 꺼낼 때 자동으로 풀린다. state에는 리소스의 모든 속성이 들어가서, 문서도 state를 "매우 민감한 정보"로 다루라고 한다. 그래서 state 버킷은 퍼블릭 차단과 IAM 권한으로 지킨다.
+
+**`use_lockfile`은 새 방식이다.** Terraform 1.10에서 들어왔고 1.11에서 정식 기능이 됐다. 그전에는 잠금용 DynamoDB 테이블을 따로 만들고 `dynamodb_table` 인자로 연결했다. 이 방식은 지금 deprecated(앞으로 없앨 예정)다. 블로그 글에 `dynamodb_table`이 나오면 옛 방식이다. 공통 코드의 `required_version = ">= 1.11"`이면 새 방식을 쓸 수 있다.
+
+- apply 도중에 강제로 끊으면 `.tflock`이 남아서 다음 plan이 `Error acquiring the state lock`으로 멈출 수 있다. 아무도 실행하고 있지 않은 것을 확인한 뒤, 오류의 `Lock Info` 아래 `ID`를 넣어 `terraform force-unlock <ID>`로 푼다.
+
+</details>
+
+<details>
+<summary>backend를 고치면 왜 <code>init</code>을 다시 해야 하나? <code>-migrate-state</code>와 <code>-reconfigure</code>는 어떻게 다른가?</summary>
+
+**`init`이 backend 설정을 `.terraform/terraform.tfstate`에 적어 두고, plan·apply는 그 기록을 보고 장부를 찾아가기 때문이다.** 코드의 backend 블록과 이 기록이 다르면 plan이 바로 멈춘다.
+
+```text
+Error: Backend initialization required, please run "terraform init"
+
+Reason: Initial configuration of the requested backend "s3"
+```
+
+| 명령 | 하는 일 | 쓰는 때 |
+|---|---|---|
+| `terraform init -migrate-state` | 옛 곳의 장부를 새 곳으로 **복사**한다. 복사할지 묻는다 | 장부를 옮길 때. 실습 6 ③(로컬 → S3), 실습 7(`05-network`), 실습 12(S3 → 로컬) |
+| `terraform init -reconfigure` | 옛 곳은 무시하고 새 곳을 **그냥 쓴다**. 복사하지 않는다 | 새 곳에 이미 맞는 장부가 있을 때만 |
+
+- 이미 쓰던 backend의 값(`key` 등)을 바꾼 뒤 그냥 `terraform init`을 하면 `Error: Backend configuration changed`로 멈추고 둘 중 하나를 고르라고 한다.
+- **`-reconfigure`는 조심한다.** 새 곳이 비어 있으면 Terraform은 관리하는 리소스가 하나도 없다고 여긴다. 그러면 plan이 이미 있는 리소스를 전부 새로 만들려 한다(`N to add`). 옮기려는 것이면 `-migrate-state`다.
+- `.terraform/terraform.tfstate`는 이름만 같고 리소스 장부가 아니다. backend 설정 기록이다. 지워도 장부는 S3에 그대로 있고, `init`을 다시 하면 된다.
+
+</details>
+
+<details>
+<summary>옮긴 뒤 폴더에 남은 <code>terraform.tfstate</code>는 무엇인가?</summary>
+
+**`-migrate-state`로 옮기면 Terraform이 로컬 `terraform.tfstate`를 비운다(0바이트).** 장부가 두 곳에 있으면 어느 쪽이 맞는지 헷갈리기 때문이다.
+
+| 파일 | 내용 | 지금 쓰이나 |
+|---|---|---|
+| `terraform.tfstate` | 비어 있다(0바이트) | 아니다 |
+| `terraform.tfstate.backup` | 옮기기 직전의 장부 | 아니다. 비상용 사본이다 |
+| `.terraform/terraform.tfstate` | backend 설정 기록 | 그렇다. plan·apply가 이걸 보고 S3로 간다 |
+| S3 `practice/state-bucket/terraform.tfstate` | 진짜 장부 | 그렇다 |
+
+- `terraform state list`가 S3에서 4개를 읽어 오면 `.backup`은 지워도 된다. 남겨 두면 옛 장부라 헷갈릴 수 있다.
+- 장부 파일(`*.tfstate`, `*.tfstate.backup`)과 `.terraform/`은 저장소에 올리지 않는다. 평문 장부와 backend 설정이 들어 있다.
+
+</details>
+
+<details>
+<summary>backend에 변수를 못 쓰면, 공개 저장소에서 계정 ID는 어떻게 숨기나?</summary>
+
+**값 일부를 빼 두고 `init` 때 파일로 넘긴다(부분 설정, partial configuration).** 위 "생각해 볼 질문" 1번 답의 방법이다.
+
+`main.tf`에서는 `bucket`을 빼고 쓴다.
+
+```hcl
+  backend "s3" {
+    key          = "practice/state-bucket/terraform.tfstate"
+    region       = "ap-northeast-2"
+    encrypt      = true
+    use_lockfile = true
+  }
+```
+
+빠진 값은 저장소에 올리지 않는 파일(예: `state.s3.tfbackend`)에 적는다.
+
+```hcl
+bucket = "fitjob-practice-tfstate-<계정ID>"
+```
+
+`init`할 때 그 파일을 넘긴다.
+
+```bash
+terraform init -backend-config=state.s3.tfbackend
+```
+
+- 파일 이름은 정해져 있지 않다(위 답의 `backend.hcl`도 된다). 문서는 `*.<backend 종류>.tfbackend` 모양을 권한다.
+- 값 하나는 `-backend-config="bucket=..."`처럼 바로 넘길 수도 있다. 셸 기록에 남으니 비밀값에는 쓰지 않는다.
+- 합쳐진 설정은 `.terraform/terraform.tfstate`와 plan 파일에 평문으로 남는다. `.terraform/`을 저장소에 올리지 않는 또 하나의 이유다.
+- 이 실습 폴더는 저장소 밖이라 계정 ID를 그대로 적어도 된다. 진짜 스택에서 어떻게 할지는 Phase 1 `bootstrap`에서 정한다.
+
+</details>
+
 ### 실습 7. 스택 나누기
 
 | 항목 | 내용 |
@@ -1641,6 +1813,74 @@ resource "aws_route" "app_default" {
   gateway_id             = data.terraform_remote_state.network.outputs.igw_id
 }
 ```
+
+</details>
+
+**참고 메모** (실습하면서 나온 질문)
+
+<details>
+<summary>상시 스택과 온디맨드 스택은 무엇인가?</summary>
+
+fitjob의 인프라를 **켜 두는 시간**에 따라 나눈 두 종류의 스택이다. 비용을 아끼려는 설계다.
+
+| | 상시 스택 | 온디맨드 스택 |
+|---|---|---|
+| 켜 두는 시간 | 24시간 | 작업할 때만. `make up`으로 켜고 `make down`으로 지운다. 깜빡해도 밤에 nightly-down이 지운다 |
+| 두는 것 | 무료이거나 아주 싼 리소스, 지우면 곤란한 것 | 켜져 있는 시간만큼 돈이 드는 리소스 |
+| 예 | `bootstrap`(state 버킷), `network`(VPC, 서브넷, 라우팅 테이블, IGW, 보안 그룹), `storage`(SSM 파라미터, 로그 그룹 등) | `nat`(NAT 인스턴스와 프라이빗 서브넷의 인터넷 경로), `app`(앱 서버), `database`(RDS) |
+| 성격 | 한 번 만들면 거의 그대로 두는 바탕 | 매일 만들었다 지워도 되게, 코드만으로 언제든 똑같이 다시 만들 수 있어야 한다 |
+
+둘을 나누면 이런 규칙이 생긴다.
+
+| 규칙 | 이유 |
+|---|---|
+| 참조는 온디맨드 → 상시만 된다 | 상시 스택이 온디맨드 스택을 읽으면, 온디맨드를 끈 날 상시 스택의 plan이 깨진다 |
+| 온디맨드 스택이 만든 값 중 다른 곳에 필요한 것은 SSM 파라미터로 넘긴다 | DB 주소처럼 매번 바뀌는 값을 Terraform이 직접 읽지 않게 하려고 |
+| 상시 스택의 라우팅 테이블에는 인라인 `route`를 쓰지 않는다 | `nat` 스택이 넣은 경로를 `network` apply가 지우지 않게 하려고(위 5번) |
+
+- 이 실습에서는 `05-network/`가 상시 스택 역할이다. VPC와 라우팅 테이블을 갖고 계속 켜 둔다.
+- `07-ondemand/`가 온디맨드 스택 역할이다. `network`의 output을 읽어 `rt-app`에 경로를 하나 넣고, `destroy`하면 그 경로만 사라진다. 진짜 `nat` 스택이 하는 일을 무료 리소스로 흉내 낸 것이다.
+- 7번에서 `07-ondemand/`를 지운 뒤 8번에서 `05-network/`의 plan이 `No changes.`인지 확인하는 이유다. "온디맨드를 꺼도 상시 스택은 아무 영향이 없다"가 이 설계의 핵심이다.
+
+</details>
+
+<details>
+<summary><code>bootstrap/</code>에는 무엇이 들어가나?</summary>
+
+다른 스택이 돌아가기 **전에** 있어야 하는 것을 둔다. 핵심은 state 버킷이다. [실습 6](#실습-6-state를-s3로-옮기기)의 `06-state-bucket/`이 바로 이 구성이다.
+
+| 리소스 | 이유 |
+|---|---|
+| state 버킷 (`aws_s3_bucket`) | 모든 스택의 장부가 들어갈 곳 |
+| 버전 관리 | 장부가 망가지면 이전 버전으로 되돌린다 |
+| 퍼블릭 접근 차단 | 장부에는 리소스의 모든 속성이 들어 있어서 밖에 노출되면 안 된다 |
+| 기본 암호화 | 저장할 때 암호화 |
+| `prevent_destroy` | 실수로 지우면 모든 스택의 장부가 사라진다 |
+
+- 회사에 따라서는 "Terraform을 돌리기 위한 준비물"도 여기에 같이 넣는다. 예: GitHub Actions가 AWS에 로그인할 때 쓰는 OIDC 설정과 배포용 IAM 역할. fitjob의 `bootstrap`에 정확히 무엇을 넣는지는 인프라 명세 10장과 13.3을 기준으로 한다.
+- 공통점은 **거의 바뀌지 않고, 절대 지우면 안 되는 것**이다. 그래서 다른 스택처럼 destroy 후 apply로 재현 확인도 하지 않는다(실습 6의 질문 2번).
+
+</details>
+
+<details>
+<summary>온디맨드 스택끼리 참조해도 되나?</summary>
+
+**규칙만 지키면 된다.** 다만 생각보다 필요한 경우가 적고, 피할 수 있으면 피하는 게 좋다. A가 B의 output을 읽는데 B가 꺼져 있으면 A의 plan이 깨지기 때문이다(위 "생각해 볼 질문"과 같은 이유).
+
+참조한다면 이것을 지킨다.
+
+- **켤 때는 참조당하는 쪽이 먼저, 끌 때는 반대로** 한다. 예: `app`이 `database`를 읽는다면 `database` → `app` 순서로 켜고, `app` → `database` 순서로 끈다.
+- 둘은 **항상 같이 켜지고 같이 꺼져야** 한다. 하나만 켜 두는 날이 있으면 깨진다.
+- `make up`, `make down`, nightly-down이 이 순서를 지키게 만들어 둔다.
+
+**대부분은 참조 없이 풀 수 있다.**
+
+| 방법 | 예 |
+|---|---|
+| 함께 쓰는 것은 상시 스택에 둔다 | `sg-app`과 `sg-db`는 서로를 가리켜야 한다. 둘 다 상시 스택 `network`에 두면 `app`과 `database`는 `network`만 참조하면 된다. [실습 5](#실습-5-미니-network-스택)에서 보안 그룹을 `network`에 둔 이유다 |
+| 실행할 때 필요한 값은 SSM으로 넘긴다 | 앱은 DB 주소가 필요하지만, `app` 스택이 `database` state를 읽을 필요는 없다. `database`가 SSM에 주소를 쓰고 앱이 시작할 때 읽는다 |
+
+그래서 보통은 **온디맨드 → 상시 참조만 쓰고, 온디맨드끼리는 SSM으로 느슨하게** 연결한다. 그러면 켜고 끄는 순서를 덜 신경 써도 된다.
 
 </details>
 
@@ -1822,6 +2062,115 @@ import {
   id = "subnet-0abc.../rtb-0abc..."
 }
 ```
+
+</details>
+
+**참고 메모** (실습하면서 나온 질문)
+
+<details>
+<summary><code>moved</code>의 용도는 정확히 무엇이고, 실제로는 언제 쓰나?</summary>
+
+`moved`는 **AWS는 그대로 두고, 코드에서 리소스의 주소(이름)만 바꿀 때** 쓴다. 주소가 바뀌면 Terraform은 다른 리소스로 보고 지웠다 새로 만들려 하는데(위 7번), `moved`가 "같은 리소스이니 장부의 주소만 바꿔라"라고 알려 준다. 한마디로 **코드 정리(리팩터링)를 안전하게 하기 위한 도구**다.
+
+```hcl
+moved {
+  from = aws_vpc.main   # 장부에 적힌 옛 주소
+  to   = aws_vpc.this   # 코드의 새 주소
+}
+```
+
+- 코드는 새 이름(`aws_vpc.this`)으로 바꾼 상태여야 한다. 참조(`vpc_id`, output)도 전부 새 이름으로 바꾼다. 하나라도 남으면 `Reference to undeclared resource` 오류다.
+- 성공하면 plan에 `has moved to`와 `0 to add, 0 to change, 0 to destroy`가 나온다. apply하면 장부의 주소만 바뀐다.
+- apply 뒤 `moved` 블록은 남겨 두어도 되고 지워도 된다. 같은 장부를 쓰는 사람이 더 있는 실무에서는 한동안 남겨 두는 경우가 많다.
+
+**실제로 쓰는 때**
+
+| 상황 | 예 |
+|---|---|
+| 라벨 이름 바꾸기 | `aws_vpc.main` → `aws_vpc.this` (이 실습의 B) |
+| 리소스를 모듈 안으로 옮기기 | `aws_vpc.main` → `module.network.aws_vpc.main` ([실습 10](#실습-10-모듈로-정리하기)) |
+| 모듈 이름 바꾸기 | `module.net` → `module.network` |
+| `count`를 `for_each`로 바꾸기 | `aws_subnet.this[0]` → `aws_subnet.this["public-2a"]` |
+| `for_each`의 키 바꾸기 | `aws_subnet.this["a"]` → `aws_subnet.this["public-2a"]` |
+
+`count`를 `for_each`로 바꾸는 경우가 특히 쓸모 있다. [실습 4](#실습-4-count와-for_each)의 "번호가 당겨지는 문제" 때문에 나중에 바꾸고 싶어지는데, `moved` 없이 바꾸면 전부 교체된다.
+
+```hcl
+moved {
+  from = aws_subnet.this[0]
+  to   = aws_subnet.this["public-2a"]
+}
+
+moved {
+  from = aws_subnet.this[1]
+  to   = aws_subnet.this["public-2c"]
+}
+```
+
+실무에서는 VPC, DB, 버킷처럼 **지우면 서비스가 멈추거나 데이터가 사라지는 리소스**의 코드를 정리할 때 꼭 쓴다.
+
+**`terraform state mv`와의 차이**
+
+| | `moved` 블록 | `terraform state mv aws_vpc.main aws_vpc.this` |
+|---|---|---|
+| 미리 확인 | plan으로 본 뒤 apply한다 | 실행하는 즉시 장부를 바꾼다 |
+| 기록 | 코드에 남는다. 팀원과 CI도 그 코드를 받으면 똑같이 적용된다 | 내 터미널에서 한 번 하고 끝이다. 남들은 모른다 |
+| 권장 | 요즘은 이쪽을 권한다 | |
+
+위 새 개념 표에서 `state rm`보다 `removed` 블록을 권한 것과 같은 이유다.
+
+**`moved`로 안 되는 것**
+
+- **리소스 종류를 바꾸는 것**은 안 된다. `aws_vpc`를 다른 종류로 옮길 수는 없다.
+- **다른 스택(다른 장부)으로 옮기는 것**도 안 된다. `moved`는 한 장부 안에서만 동작한다. 다른 스택으로 옮길 때는 원래 스택에서 `removed`로 장부에서만 빼고, 새 스택에서 `import`로 가져온다. 이 실습의 C가 그 연습이다.
+
+</details>
+
+<details>
+<summary><code>removed</code>의 용도는 무엇이고, 실제로는 언제 쓰나?</summary>
+
+`removed`는 **AWS의 리소스는 그대로 남기고, Terraform의 장부에서만 빼는** 블록이다. "이제 Terraform이 이 리소스를 관리하지 않는다"고 선언하는 것이다.
+
+```hcl
+removed {
+  from = aws_route_table_association.public_2a
+
+  lifecycle {
+    destroy = false   # 실물은 지우지 않는다
+  }
+}
+```
+
+**그냥 `resource` 블록을 지우는 것과의 차이**
+
+| 코드에서 한 일 | plan 결과 | AWS |
+|---|---|---|
+| `resource` 블록만 지운다 | `1 to destroy` | 실제로 지워진다 |
+| `resource` 블록을 지우고 `removed`(`destroy = false`)를 쓴다 | `will no longer be managed`, `0 to destroy` | 그대로 남는다 |
+
+"장부에 있는데 코드에 없으면 삭제"가 기본 동작이라, 그걸 막고 장부에서만 빼고 싶을 때 쓴다. apply가 끝나면 `removed` 블록은 지워도 된다.
+
+**실제로 쓰는 때**
+
+| 상황 | 예 |
+|---|---|
+| **리소스를 다른 스택으로 옮길 때** | `network`에 있던 보안 그룹을 `app` 스택으로 옮긴다. `network`에서 `removed`로 빼고, `app`에서 `import`로 가져온다. `moved`는 한 장부 안에서만 되니 스택 사이에는 이렇게 한다. 이 실습의 C가 이 연습이다 |
+| **스택을 정리하는데 일부는 남겨야 할 때** | 프로젝트를 접으면서 스택을 destroy하지만, 데이터가 든 S3 버킷이나 DB 스냅샷은 남기고 싶다. 그것만 `removed`로 먼저 뺀 뒤 destroy한다 |
+| **다른 도구나 팀에 넘길 때** | Terraform으로 만든 리소스를 이제 다른 팀이 CloudFormation이나 콘솔로 관리하기로 했다 |
+| **잘못 import했을 때** | 다른 스택이 관리하는 리소스를 실수로 이 스택에 import했다. 지우면 안 되니 장부에서만 뺀다 |
+
+공통점은 <strong>"이 리소스는 계속 필요한데, 이 장부가 관리하면 안 된다"</strong>는 상황이다.
+
+**`terraform state rm`과의 차이**
+
+같은 일을 `terraform state rm aws_route_table_association.public_2a`로도 할 수 있다. 하지만 `moved`와 `state mv`의 관계와 같은 이유로 `removed`를 권한다.
+
+- plan으로 미리 확인하고 apply한다.
+- 코드에 남아서 팀원과 CI에도 똑같이 적용된다.
+
+**주의할 점**
+
+장부에서 뺀 리소스는 이제 **아무도 관리하지 않는 상태**가 된다. 드리프트 점검에도 안 잡히고, 돈이 드는 리소스라면 잊고 켜 둔 채 비용이 나갈 수 있다. 다른 곳에서 바로 import하지 않을 거라면 무엇을 뺀는지 기록해 둔다.
 
 </details>
 
@@ -2018,6 +2367,145 @@ output "sg_ids" {
 ```
 
 `for_each`로 만든 리소스(`aws_subnet.this` 등)는 `moved` 하나로 키 전부가 함께 옮겨진다.
+
+</details>
+
+**참고 메모** (실습하면서 나온 질문)
+
+<details>
+<summary>모듈로 정리하면 폴더 구조는 어떻게 바뀌나?</summary>
+
+**전: 실습 5 (모듈 없음).** 값(`locals`)과 리소스가 같은 파일에 있어서, 리소스가 `local.name`을 바로 쓴다.
+
+```text
+05-network/
+├── main.tf          ← 전부 여기에
+│     terraform { backend "s3" ... }
+│     provider "aws" { ... }
+│     locals { name, subnets, tiers }        ← 값
+│     resource "aws_vpc" "main" { ... }      ← 리소스 25개
+│     resource "aws_subnet" "this" { ... }
+│     ...
+│     output "vpc_id" { ... }                ← 다른 스택에 내놓는 값
+└── .terraform/
+```
+
+**후: 실습 10 (모듈로 정리).**
+
+```text
+05-network/                         ← 루트(스택). init·plan·apply는 여기서
+├── main.tf
+│     terraform { backend "s3" ... }
+│     provider "aws" { ... }
+│
+│     module "network" {                       ① 값을 넘긴다
+│       source   = "./modules/network"
+│       name     = "fitjob-practice"
+│       vpc_cidr = "10.1.0.0/16"
+│       subnets  = { "public-2a" = {...}, ... }
+│     }
+│
+│     moved { ... } × 13                       (주소가 바뀐 걸 알려 준다)
+│
+│     output "vpc_id" {                        ⑤ 다른 스택에 내놓는다
+│       value = module.network.vpc_id
+│     }
+│
+├── modules/
+│   └── network/                    ← 모듈. 혼자서는 실행하지 않는다
+│       ├── variables.tf
+│       │     variable "name"     {}           ② 받는 입구
+│       │     variable "vpc_cidr" {}
+│       │     variable "subnets"  {}
+│       ├── main.tf
+│       │     resource "aws_vpc" "main" {      ③ 받은 값으로 만든다
+│       │       cidr_block = var.vpc_cidr
+│       │       tags = { Name = "${var.name}-vpc" }
+│       │     }
+│       │     ... (리소스 25개)
+│       └── outputs.tf
+│             output "vpc_id" {                ④ 모듈 밖으로 내보낸다
+│               value = aws_vpc.main.id
+│             }
+└── .terraform/
+```
+
+**값이 흐르는 순서.**
+
+```text
+루트 main.tf                     modules/network/
+─────────────                    ─────────────────
+① module "network" {
+     name = "fitjob-practice"  ──▶ ② variable "name"
+   }                                    │
+                                        ▼
+                                 ③ resource "aws_vpc" "main"
+                                      tags = "${var.name}-vpc"
+                                        │
+                                        ▼
+⑤ output "vpc_id"             ◀── ④ output "vpc_id"
+     value = module.network.vpc_id      value = aws_vpc.main.id
+        │
+        ▼
+07-ondemand/ 의 terraform_remote_state 가 읽는다
+```
+
+- `locals`가 하던 일을 루트의 `module` 블록이 한다. 값은 **루트에 남고**, 리소스만 모듈로 이사 간다.
+- 모듈 폴더는 루트와 **다른 방**이라 루트의 `locals`를 볼 수 없다. 그래서 ②의 `variable`로 입구를 만들고 ①에서 값을 넣는다. 함수가 바깥 변수를 못 보고 매개변수로만 받는 것과 같다.
+- 나갈 때도 마찬가지다. 루트는 모듈 안의 `aws_vpc.main`을 직접 볼 수 없어서, ④의 output을 ⑤에서 `module.network.vpc_id`로 받아 다시 내놓는다.
+- 장부는 여전히 **하나**다. `05-network/`가 스택이고 `modules/network/`는 그 스택이 불러 쓰는 부품이다. 장부의 주소만 `module.network.aws_vpc.main`으로 바뀌고, 그래서 `moved`가 필요하다.
+- 진짜 저장소는 모듈이 스택 폴더 밖 `infra/modules/network/`에 있고, `infra/stacks/network/`가 `source = "../../modules/network"`로 부른다. 모양은 같고 위치만 다르다.
+
+</details>
+
+<details>
+<summary>처음처럼 모든 코드를 <code>main.tf</code> 하나에 넣으면 무엇이 문제인가?</summary>
+
+**지금 크기라면 기능상 문제는 없다.** plan과 apply는 똑같이 동작한다. 문제는 코드가 커지거나 같은 걸 또 만들어야 할 때 생긴다.
+
+1. **같은 걸 또 만들면 복사가 된다.** dev용 VPC가 필요하면 리소스 25개를 통째로 복사하게 된다. 한쪽만 고치면 둘이 조금씩 달라진다. 모듈이면 한 곳만 고친다.
+2. **무엇을 바꿔도 되는지 알기 어렵다.** 값과 리소스가 섞여 있으면 코드 전체를 읽어야 한다. 모듈은 `variables.tf`만 보면 바꿀 수 있는 값이 다 나온다.
+3. **파일이 길어진다.** 리소스가 늘면 수백 줄이 된다. 스택의 `main.tf`에는 "이 모듈을 이런 값으로 부른다"만 남기면 한눈에 들어온다.
+4. **나중에 정리하려면 `moved`가 필요하다.** 운영 중에 모듈로 옮기면 리소스마다 `moved`를 써야 하고, 빠뜨리면 교체된다. fitjob이 저장소 구조를 미리 `modules/`와 `stacks/`로 정해 둔 이유기도 하다.
+
+| | `main.tf` 하나 | 모듈로 나눔 |
+|---|---|---|
+| 한 번만 만드는 작은 구성 | 충분하다 | 오히려 번거롭다 |
+| 같은 구성을 여러 번 만든다 | 복사본끼리 어긋난다 | 한 곳만 고친다 |
+| 다른 사람이 쓴다 | 어디를 바꿔야 할지 찾아야 한다 | `variables.tf`가 설명서다 |
+| 코드가 커진다 | 한 파일이 길어진다 | 스택은 짧고, 상세는 모듈 안에 |
+
+그래서 "처음엔 `main.tf`에 다 넣고, 구성이 굳거나 두 번째로 필요해질 때 모듈로 뺀다"가 흔한 방식이고, 실습도 그 순서(실습 5 → 실습 10)를 따랐다.
+
+</details>
+
+<details>
+<summary>루트와 모듈에는 각각 무엇을 둔나?</summary>
+
+| 위치 | 들어가는 것 |
+|---|---|
+| 루트 (`05-network/`) | `terraform` 블록(버전, `backend`), `provider` 블록, `module` 블록(모듈의 `variable`에 넣을 실제 값), `output` 블록(모듈의 output을 다시 내놓기), 필요하면 `moved` |
+| 모듈의 `variables.tf` | 받을 값의 선언(`variable`) |
+| 모듈의 `main.tf` | `resource` 블록. 필요하면 `locals`, `data`도 |
+| 모듈의 `outputs.tf` | 모듈 밖으로 내보낼 값(`output`) |
+
+- 루트의 `output`을 빠뜨리기 쉽다. 모듈에 output이 있어도 루트가 다시 내놓지 않으면 `07-ondemand/`의 `terraform_remote_state`는 읽을 수 없다.
+- 모듈에 넣으면 안 되는 것은 `backend`와 `provider` 설정이다. 다만 "AWS 프로바이더 6.x가 필요하다"처럼 **버전 요구만** 적는 `terraform { required_providers {...} }`는 둠 수 있고, 공개 모듈은 보통 `versions.tf`에 적는다.
+- 값을 `module` 블록에 바로 쓰지 않고, 루트의 `variables.tf`와 `terraform.tfvars`로 한 번 더 빼기도 한다(`vpc_cidr = var.vpc_cidr`). 환경이 여러 개일 때 많이 쓴다.
+- 루트에도 리소스를 직접 둘 수 있다. [실습 11](#실습-11-온디맨드-ec2와-ssm-접속-선택)에서 `05-network/` 루트(모듈 밖)에 `sg-ssm-test`를 추가하는 게 그 예다.
+- 파일 이름은 관례다. 루트의 `output`을 `outputs.tf`로 따로 빼도 되고, 모듈의 세 파일을 하나로 합쳐도 동작은 같다.
+
+</details>
+
+<details>
+<summary>Terraform은 모듈을 어떻게 읽고 만드나?</summary>
+
+1. **`terraform init`: 모듈을 찾아 둔다.** 루트의 `module` 블록에서 `source`를 읽고 그 위치를 `.terraform/modules/`에 기록한다. 위 1번의 `Module not installed`는 이 단계를 안 해서다. 모듈을 추가하거나 `source`를 바꾸면 init을 다시 한다.
+2. **`plan`·`apply`: 루트와 모듈을 하나로 합쳐 계산한다.** "모듈 폴더로 이동해서 따로 실행"이 아니라, 루트와 모듈의 코드를 전부 한 번에 읽는다. 모듈 안 리소스에는 `module.network.aws_vpc.main`처럼 앞에 모듈 이름이 붙고, 루트의 `module` 블록 값이 `var.…`에 들어간다. 만드는 순서는 모듈 안팎을 가리지 않고 참조 관계(VPC → 서브넷 → 연결)로 정한다.
+3. **결과는 루트의 장부 하나에 기록된다.** 모듈에 따로 장부가 생기지 않는다. `terraform state list`에 `module.network.aws_subnet.this["public-2a"]`처럼 보인다.
+
+- 명령은 항상 **루트 폴더(`05-network/`)에서** 실행한다. 모듈 폴더는 backend도 provider도 없어서 혼자 실행할 수 없다.
+- 정리하면, 루트가 모듈을 부품으로 불러와 하나의 스택으로 합쳐 계산하고, 결과를 루트의 장부 하나에 적는다.
 
 </details>
 
