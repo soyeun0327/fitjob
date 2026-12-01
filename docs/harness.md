@@ -8,6 +8,7 @@
 | 변경 | Phase 0 적용: `.claude/settings.json`(2-1 + 더한 규칙), 링크 검사 스크립트와 `*.md` 훅, 줄바꿈 LF 고정 (2026-11-04) |
 | 변경 | 7장 주차를 일정 16주 기준으로 갱신 (2026-11-24) |
 | 변경 | `/plan-status`가 읽는 완료 기록 위치를 로드맵 7장으로 고침 (2026-11-25) |
+| 변경 | Phase 1 일부 적용: `*.tf` 훅(fmt·validate), tflint·checkov 설치 스크립트, `infra/.tflint.hcl`, `infra/CLAUDE.md` (2026-11-30) |
 | 관련 문서 | [인프라 명세](05-infrastructure.md), [CI/CD](06-cicd.md), [로드맵](09-roadmap.md), [CLAUDE.md](../CLAUDE.md) |
 
 > OpenAI의 하네스 엔지니어링 방법론(https://openai.com/index/harness-engineering/)을 Claude Code 환경에 맞게 옮긴 문서.
@@ -224,7 +225,7 @@ Claude가 결과를 직접 확인할 수단을 하네스에 넣는다.
 | 단계 | 갖출 것 |
 |---|---|
 | **Phase 0** (W1~3) | CLAUDE.md(지도), `.claude/settings.json` 권한(2-1), 문서 링크 검사 스크립트와 `*.md` PostToolUse 훅, `.gitattributes`·`.editorconfig`로 줄바꿈 LF 고정. 2026-11-04에 모두 적용했다 |
-| **Phase 1** (W4~6) | `*.tf` PostToolUse 훅(fmt·validate), tflint·checkov 기본, 구조 테스트 `sg-in-network-only`·`no-inline-route`·`required-tags`, `/import-check`, `infra/CLAUDE.md` |
+| **Phase 1** (W4~6) | `*.tf` PostToolUse 훅(fmt·validate), tflint·checkov 기본, 구조 테스트 `sg-in-network-only`·`no-inline-route`·`required-tags`, `/import-check`, `infra/CLAUDE.md`. 2026-11-30에 `*.tf` 훅(`scripts/check_tf_hook.py`), tflint·checkov 설치(`scripts/setup-wsl.sh`), tflint 설정(`infra/.tflint.hcl`: terraform `recommended` + AWS 규칙 세트 0.50.0. 하위 폴더는 이 파일을 스스로 찾지 않아 `--config`로 넘긴다), `infra/CLAUDE.md`를 적용했다. 나머지는 스택 코드가 생기면 더한다 |
 | **Phase 2** (W7~8) | `*.py` 훅(ruff), import-linter `outside-vpc-no-db`, 구조 테스트 `no-ondemand-ref`·`secrets-in-storage-only`, `plan-reader` 서브에이전트 |
 | **Phase 3** (W9~11) | 앱 계층 규칙(`bedrock-via-llm`, `layer-order`), 디버그 엔드포인트, `make check`와 Stop 훅, `/cost-check` |
 | **Phase 4~5** (W12~13) | CI에서 같은 검사 실행, `reviewer` 서브에이전트, 문서 숫자 일치 검사(`docs/facts.yaml`)와 `/doc-sync` |

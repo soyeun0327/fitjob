@@ -31,6 +31,10 @@
 | 변경 | 7장: `(커밋 전)` 2행을 PR #4로 고침 (2026-11-26) |
 | 변경 | 7장에 실습 모음 참고 사이트 행(2026-11-28)과 실습 6·7·9·10 참고 메모 행 추가 (2026-11-30) |
 | 변경 | 7장: `(커밋 전)` 2행을 PR #8로 고침 (2026-11-30) |
+| 변경 | Phase 1 시작: 결정 3개와 먼저 갖춘 하네스, `bootstrap` 콘솔 구축 완료, 7장에 1행 (2026-11-30) |
+| 변경 | Phase 1 현황: `bootstrap` import 완료와 남은 순서 (2026-12-01) |
+| 변경 | Phase 1 현황: `bootstrap` ④ state S3 이전 완료 (2026-12-01) |
+| 변경 | Phase 1 현황: `bootstrap` 완료, 7장에 1행 (2026-12-01) |
 | 가정 | 1인, 주 20시간, 2026-11-09(월) 시작, 16주 (콘솔 구축 후 Terraform으로 가져오는 방식이라 Phase 1·3을 1주씩 늘림. Phase 0이 2주 늘어남) |
 
 > 주당 투입 시간은 20시간으로 확인했다(2026-11-10, [요구사항 Q-07](01-requirements.md#9-미결-사항-구현-전-확인)).
@@ -45,7 +49,7 @@
 |---|---|
 | 사람인 채용정보 API 키 신청 | 승인까지 시간이 걸릴 수 있음. 2026-11-03 심사 중 |
 | 공공데이터포털 공공기관 채용정보 조회서비스 활용신청 | 고용24는 개인 신청으로 채용정보를 받을 수 없어 대체([ADR-013](10-adr.md#adr-013-두-번째-수집-소스로-공공기관-채용정보-조회서비스를-쓴다)). 2026-11-03 개발 계정 승인, 같은 날 키 활성화 확인(진행 중 공고 527건) |
-| AWS Budgets 월 $100 알림 설정 | 기존 계정은 무료 크레딧이 없음. 지금은 콘솔로 만들고, Phase 1에서 `bootstrap` 스택으로 가져온다(`terraform import`). 2026-11-04 만든 것 확인. 2026-11-25 연습 단계라 금액을 월 $10으로 낮췄고, 가져온 뒤 코드로 $100으로 올린다 |
+| AWS Budgets 월 $100 알림 설정 | 기존 계정은 무료 크레딧이 없음. 지금은 콘솔로 만들고, Phase 1에서 `bootstrap` 스택으로 가져온다(`terraform import`). 2026-11-04 만든 것 확인. 2026-11-25 연습 단계라 금액을 월 $10으로 낮췄고, 2026-12-01 Phase 1 `bootstrap`으로 가져온 뒤 코드로 $100으로 올렸다 |
 
 ## 2. 전체 일정
 
@@ -133,6 +137,12 @@ gantt
 온디맨드 스택을 처음 만드는 시점이라, 끄는 걸 잊는 사고를 막는 안전장치(Makefile, nightly-down)를 먼저 둔다([ADR-011](10-adr.md#adr-011-개발-기간에는-비싼-리소스를-온디맨드로-운영한다)). import가 처음이라 이 단계를 3주로 잡았다.
 
 **완료 기준:** 프라이빗 EC2의 외부 IP = NAT 퍼블릭 IP, `bootstrap`·`network`·`nat` 모두 `plan` "No changes", `network` destroy 후 apply 재현 성공, `make up`·`make down`으로 `nat`를 켜고 끄기 확인, `nightly-down` 수동 실행 성공, `ManagedBy=console` 태그가 남은 리소스 0개
+
+- 2026-11-30 시작. 정한 것 3개: state 버킷 이름은 이름 규칙에 맞춰 `fitjob-prod-tfstate-<계정ID>`, 스택 코드는 사용자가 직접 쓰고 Claude는 검토, 계정 ID·알림 이메일은 커밋하지 않는 파일에 둔다([인프라 명세 10.3](05-infrastructure.md#103-기본-설정)). Phase 1 하네스 중 `*.tf` 훅(fmt·validate), tflint·checkov 설치 스크립트, tflint 설정(`infra/.tflint.hcl`, AWS 규칙 세트 0.50.0), `infra/CLAUDE.md`를 먼저 갖췄다. 구조 테스트와 `/import-check`는 코드가 생기면 더한다.
+- 2026-11-30: `bootstrap` 콘솔 구축을 마쳤다. state 버킷, SNS 토픽 `fitjob-prod-alerts`와 이메일 구독(확인됨), GitHub OIDC 공급자를 만들었고, 설정과 태그 4개를 CLI로 확인했다. 버킷은 처음에 이름을 잘못 만들어(접두어 `practice`, 하이픈 넣은 계정 ID) 다시 만들었다. 버킷 이름은 바꿀 수 없다. 다음은 import 코드다. import `id`에 `data.aws_caller_identity`를 쓸 수 있음을 미리 시험했다(Terraform 1.17.1, AWS provider 6.74.0).
+- 2026-12-01: `bootstrap` import 완료. 리소스 9개(S3 5, SNS 토픽·구독, OIDC 공급자, 예산)를 로컬 state로 가져왔고 `plan` "No changes"다. 사용자가 코드를 쓰고 명령을 실행했다. import 때 바뀐 것은 2개다. 예산에 태그 4개가 붙었고(콘솔 템플릿으로 만든 예산은 태그가 없었다), 구독에는 Terraform 안에만 있는 기본값 2개(`confirmation_timeout_in_minutes`, `endpoint_auto_confirms`)가 state에 적혔다. 초안을 정리할 때 고친 것: 읽기 전용 값(`arn`·`id`·`tags_all`) 삭제, 계정 ID가 든 값을 `data`·`local`·리소스 참조로 바꿈, `aws_s3_bucket`의 낡은 인라인 블록(`grant`·`versioning`·암호화) 삭제, OIDC `url`에 `https://` 추가, 예산에 `metrics`·`billing_view_arn` 추가. 검토하며 더한 것: 버킷 설정과 구독은 리소스 참조로, state 버킷에 `prevent_destroy`. fmt·validate·tflint 통과([인프라 명세 13.1](05-infrastructure.md#131-절차)에 초안 정리 항목 표). checkov는 6개 실패해서 정했다: 버킷 수명 주기(`CKV2_AWS_61`)는 ⑤에서 코드로 넣고(이전 버전 90일 후 삭제), 나머지 5개(KMS 암호화 2, 접근 로그, 다른 리전 복제, 이벤트 알림)는 리소스 안에 사유 주석(`#checkov:skip=<ID>:<사유>`)으로 예외 처리한다. 커밋은 `bootstrap`을 마칠 때 준비 작업과 함께 한다. 남은 순서: ④ state를 S3로 옮기기(`imports.tf` 삭제, backend 블록과 `backend.s3.tfbackend`, `init -migrate-state`), ⑤ 코드로 바꾸기(예산 $100·알림·SNS·이름, 토픽 정책, `ManagedBy=terraform`, checkov 결정 반영).
+- 2026-12-01: `bootstrap` ④ state를 S3로 옮겼다. `imports.tf`를 지우고 backend 블록(`key = "stacks/bootstrap/terraform.tfstate"`, `use_lockfile`)과 `backend.s3.tfbackend`(버킷 이름, 커밋 안 함)를 더한 뒤 `init -migrate-state`를 실행했다. S3 객체 크기(17,966 B)가 로컬 state와 같고 `plan` "No changes"다. 버전 관리 버킷이라 `plan`마다 잠금 파일(`.tflock`)의 이전 버전과 삭제 마커가 하나씩 남는 것을 확인했다. 이전 버전 90일 삭제 규칙은 삭제 마커를 지우지 않아서, ⑤의 수명 주기 규칙에 만료된 삭제 마커 정리(`expired_object_delete_marker`)를 더하기로 했다([인프라 명세 8.2](05-infrastructure.md#82-s3-버킷)).
+- 2026-12-01: `bootstrap` 완료(⑤ 코드로 바꾸기). 예산을 `fitjob-prod-budget`(월 $100, 실제 50·80·100%, 예측 100%, 받는 곳 SNS)으로 교체했다. 토픽 정책에 Budgets 게시 문장을 더했고, state 버킷 수명 주기(이전 버전 90일, 만료된 삭제 마커, 미완료 업로드 7일)를 넣었다. `ManagedBy`를 `terraform`으로 바꿨다. `plan` 결과는 3 추가, 3 변경, 1 삭제였다. `apply` 뒤 `plan` "No changes"이고, 예산·알림 구독자·토픽 정책·수명 주기·태그를 CLI로 확인했다. `ManagedBy=console` 태그가 남은 리소스는 0개다. fmt·validate·tflint 통과, checkov 통과 25·예외 5(사유 주석)([인프라 명세 13.3](05-infrastructure.md#133-스택별-진행)). 다음은 `network`다.
 
 ### Phase 2 데이터 파이프라인 (W7~8)
 
@@ -282,3 +292,5 @@ PR로 병합한 작업은 커밋 해시 대신 **PR 번호**를 적는다. 스�
 | 2026-11-28 | 0 | Terraform 실습 모음에 기초 연습 문제 5개, 실습 4 참고 메모 3개 추가(연습 문제 정답 코드 `fmt`·`validate`, 처음 plan 개수, 오류 메시지를 실제 출력으로 확인) | [#6](https://github.com/soyeun0327/fitjob/pull/6) |
 | 2026-11-28 | 0 | Terraform 실습 모음 기초 연습 문제에 참고 사이트(공식 문서 주소) 추가 | [#8](https://github.com/soyeun0327/fitjob/pull/8) |
 | 2026-11-30 | 1 | Terraform 실습 모음 실습 6에 backend 블록 참고 메모 5개, 실습 7에 스택 나누기 참고 메모 3개, 실습 9에 `moved`·`removed` 참고 메모 2개, 실습 10에 모듈 참고 메모 4개 추가(실습 6은 Terraform 1.17 문서·변경 기록, 로컬 `init`·`plan` 오류 메시지로 확인) | [#8](https://github.com/soyeun0327/fitjob/pull/8) |
+| 2026-11-30 | 1 | Phase 1 시작: state 버킷 이름·코드 작성 방식·커밋하지 않는 값 결정(인프라 명세 8.2·10.3·13.3), `*.tf` 훅(fmt·validate, `scripts/check_tf_hook.py`), tflint·checkov 설치 스크립트, `infra/.tflint.hcl`, `infra/CLAUDE.md`, `.gitignore`에 `*.tfvars`·`*.tfbackend`·`generated*.tf` | (커밋 전) |
+| 2026-12-01 | 1 | `bootstrap` 완료: 콘솔 리소스 9개 import, state를 S3로 이전, 코드로 예산 $100·알림 SNS·토픽 정책·버킷 수명 주기·`ManagedBy=terraform` 반영, `plan` "No changes", checkov 예외 5개 사유 주석 | (커밋 전) |
