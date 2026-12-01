@@ -19,6 +19,10 @@
 | 변경 | 13.3 `bootstrap`: W0에 콘솔로 만든 Budgets와 9장 설정의 차이(금액 $10 포함), 가져온 뒤 코드로 맞추는 순서 (2026-11-25) |
 | 변경 | 13.3 Budgets 표: $0.01 임시 알림 삭제 확인, 실제 비용 $10 초과(절대값) 알림 발견 (2026-11-25) |
 | 변경 | 13.3 Budgets 표: $10 절대값 알림은 연습용으로 남기고, 연습이 끝나면 $100으로 바꾸기로 함 (2026-11-25) |
+| 변경 | Phase 1 시작 결정: state 버킷 이름을 이름 규칙에 맞춰 `fitjob-prod-tfstate-<계정ID>`로(8.2, 10.3), 계정 ID·알림 이메일은 커밋하지 않는 파일로(10.3 공개 저장소에 올리지 않는 값), 13.3 $10 절대값 알림은 가져온 뒤 코드로 지움 (2026-11-30) |
+| 변경 | `bootstrap` import에서 확인한 것: 10.3 이메일 구독 ARN은 커밋하지 않음, 13.1 `ManagedBy` 태그는 ⑤에서 바꿈, 초안 정리 항목 표. 8.2 state 버킷 수명 주기와 checkov 예외 (2026-12-01) |
+| 변경 | 8.2 state 버킷 수명 주기에 만료된 삭제 마커 정리 추가(잠금 파일이 `plan`마다 남김) (2026-12-01) |
+| 변경 | 13.3 Budgets: 목표 설정을 코드로 반영 완료, 토픽 정책 구성 (2026-12-01) |
 | 리전 | 서울 `ap-northeast-2` (가용영역 2a, 2c) + CloudFront 인증서용 `us-east-1` |
 | 관련 문서 | [아키텍처](02-architecture.md), [ADR](10-adr.md) |
 
@@ -336,7 +340,7 @@ RDS를 NAT와 같은 2a에 두는 이유는 [아키텍처 10. 장애 영향 분�
 | `fitjob-prod-data-<계정ID>` | 수집 데이터, KB 문서 | 퍼블릭 차단, SSE-S3, 버전 관리(이전 버전 7일), 수명 주기([DB 스키마 8](03-db-schema.md#8-s3-데이터-버킷-구조)) |
 | `fitjob-prod-web-<계정ID>` | 웹 정적 파일 | 퍼블릭 차단, CloudFront OAC만 허용하는 버킷 정책 |
 | `fitjob-prod-logs-<계정ID>` | ALB 액세스 로그 | 30일 후 삭제 |
-| `fitjob-tfstate-<계정ID>` | Terraform state | 퍼블릭 차단, 버전 관리, 암호화 |
+| `fitjob-prod-tfstate-<계정ID>` | Terraform state | 퍼블릭 차단, 버전 관리(이전 버전 90일 후 삭제), SSE-S3, `prevent_destroy`. 수명 주기에서 만료된 삭제 마커도 지운다(잠금 파일 `.tflock`이 `plan`마다 남김). KMS·접근 로그·복제는 쓰지 않고 checkov 예외로 사유를 남긴다(2026-12-01) |
 
 state 버킷은 `bootstrap`, 나머지 버킷은 `storage` 스택에 있다(모두 상시). S3 Vectors 벡터 버킷, KB(8.3), ECR도 `storage`에 있다.
 
@@ -496,7 +500,7 @@ terraform {
     aws = { source = "hashicorp/aws", version = "~> 6.0" }  # 구현 시 최신 메이저 확인
   }
   backend "s3" {
-    bucket       = "fitjob-tfstate-<계정ID>"
+    # bucket은 커밋하지 않는 backend.s3.tfbackend에 적는다(계정 ID가 들어간다)
     key          = "stacks/network/terraform.tfstate"
     region       = "ap-northeast-2"
     encrypt      = true
@@ -514,6 +518,18 @@ provider "aws" {
   region = "us-east-1"
 }
 ```
+
+**공개 저장소에 올리지 않는 값.** 계정 ID와 알림 받을 이메일은 코드에 적지 않고, 커밋하지 않는 파일에 둔다(2026-11-30 결정). AWS는 계정 ID를 비밀값으로 보지 않지만 공개할 이유가 없고, 이메일은 공개되면 스팸을 받는다.
+
+| 값 | 둘 곳 | 커밋하는 것 |
+|---|---|---|
+| state 버킷 이름(`fitjob-prod-tfstate-<계정ID>`) | 스택 폴더의 `backend.s3.tfbackend`에 `bucket = "..."` 한 줄. `terraform init -backend-config=backend.s3.tfbackend`로 넘긴다(부분 설정) | `backend.s3.tfbackend.example` |
+| 알림 이메일(SNS 구독, Budgets) | `variable "alert_email"`로 받고 값은 `terraform.tfvars`에 | `terraform.tfvars.example` |
+| 리소스 ARN 등 계정 ID가 들어가는 값 | `data "aws_caller_identity"`로 읽어 만든다 | 코드 |
+| SNS 이메일 구독 ARN(import ID) | 스택 폴더의 `imports.tf`에만 두고, 가져온 뒤 파일째 지운다. 메일 링크로 확인한 구독은 해지에 인증이 필요 없어서, ARN이 공개되면 누구나 알림을 끊을 수 있다(2026-12-01) | 없음 |
+
+- `.gitignore`가 `*.tfbackend`, `*.tfvars`, `generated*.tf`를 막는다. `-generate-config-out` 초안([13.1](#131-절차))에도 실제 값이 들어가서 커밋하지 않는다.
+- CI를 만드는 Phase 4에는 같은 값을 GitHub 변수로 넘긴다(`-backend-config="bucket=..."`, `TF_VAR_alert_email`).
 
 ### 10.4 코드 품질
 
@@ -615,8 +631,22 @@ import {
 }
 ```
 
-- `-generate-config-out` 초안에는 읽기 전용 속성이나 서로 충돌하는 인자가 섞여 있다. 학습용 출발점으로만 쓰고 직접 다시 정리한다.
-- `import` 블록은 가져온 뒤 지워도 되고 남겨도 해가 없다.
+- `-generate-config-out` 초안에는 읽기 전용 속성이나 서로 충돌하는 인자가 섞여 있다. 학습용 출발점으로만 쓰고 직접 다시 정리한다. `bootstrap`(2026-12-01, Terraform 1.17.1, AWS provider 6.74.0)에서 실제로 나온 것은 아래 표와 같다.
+- import 블록의 `id`에는 `data`·`local` 값을 쓸 수 있다(`plan` 때 값을 알 수 있으면 된다). 계정 ID가 들어가는 ID도 코드에 숫자를 적지 않고 만든다.
+- ③까지는 provider `default_tags`의 `ManagedBy`를 `console`로 둔다. 처음부터 `terraform`으로 쓰면 모든 리소스에 태그 변경이 나와 "No changes"를 확인할 수 없다. ⑤에서 `terraform`으로 바꿔 apply한다.
+- `import` 블록은 가져온 뒤 지워도 되고 남겨도 해가 없다. 이미 state에 있는 리소스의 import 블록은 무시된다. 구독 ARN처럼 공개하면 안 되는 ID가 있으면 지운다(10.3).
+
+| 초안에 나온 것 | 정리 |
+|---|---|
+| `arn`, `id`, `tags_all` | 지운다. 읽기 전용이라 남기면 `plan`이 오류를 낸다 |
+| `tags` | 지운다. `default_tags`가 붙인다 |
+| 모든 리소스의 `region` | 지운다. provider 6.x에 생긴 리소스별 리전 인자로, provider 리전과 같으면 필요 없다 |
+| `aws_s3_bucket`의 `grant`·`versioning`·`server_side_encryption_configuration` 블록 | 지운다. 낡은 인라인 방식이라 별도 리소스(`aws_s3_bucket_versioning` 등)와 서로 덮어쓴다 |
+| 계정 ID·이메일이 든 값 | `data`·`local`·`var.alert_email`·리소스 참조(`aws_s3_bucket.state.id`, `aws_sns_topic.alerts.arn`)로 바꾼다 |
+| `aws_sns_topic`의 `policy` | 지운다. 정책은 `aws_sns_topic_policy`로 따로 관리한다(둘 다 두면 서로 덮어씀) |
+| OIDC 공급자 `url` | `https://`를 붙인다. AWS는 붙이지 않고 돌려주지만 provider 검사는 붙은 값만 받는다 |
+| 예산 | `filter_expression`이 있으면 `metrics`도 필요하다(`["UnblendedCost"]`). `billing_view_arn`은 빼면 지우려 하므로 `data`로 만들어 넣는다 |
+| 이메일 구독의 `confirmation_timeout_in_minutes`, `endpoint_auto_confirms` | import `plan`에 `+`로 나와도 정상이다. Terraform 안에만 있는 값이라 AWS로 보내지 않고 state에 기본값만 적힌다 |
 - Phase 1~3에는 아직 CI/CD가 없으므로 plan·apply는 로컬에서 한다. CI/CD를 만든 Phase 4부터는 6장 흐름을 따른다.
 
 ### 13.2 콘솔 단계 규칙
@@ -663,4 +693,6 @@ W0에 콘솔 템플릿으로 만든 Budgets는 [9장](#9-관측알림) 설정과
 | 이름 | `My Monthly Cost Budget - FitJob` | 이름 규칙 `fitjob-prod-<역할>` (예: `fitjob-prod-budget`) | 이름을 바꾸면 예산을 새로 만들어야 해서 `plan`에 교체(replace)로 나올 것이다. 예산은 다시 만들어도 잃는 것이 없다 |
 | 알림 | 실제 85%·100%, 예측 100% | 실제 50%·80%·100%, 예측 100% | |
 | 받는 곳 | 이메일 직접 | SNS 토픽 `fitjob-prod-alerts` | 토픽 정책에서 `budgets.amazonaws.com`의 게시를 허용해야 한다 |
-| Phase 0 임시 알림 | 실제 비용 $0.01 초과 → 지움(2026-11-25). 그 자리에 실제 비용 **$10 초과(절대값)** 알림이 있다 | 없음 | 사용자가 Terraform·Docker 연습 기간에 쓰려고 일부러 둔 알림이다(2026-11-25 확인). 연습이 끝나 프로젝트를 시작할 때 사용자가 금액을 $100으로 바꾼다 |
+| Phase 0 임시 알림 | 실제 비용 $0.01 초과 → 지움(2026-11-25). 그 자리에 실제 비용 **$10 초과(절대값)** 알림이 있다 | 없음 | 사용자가 Terraform·Docker 연습 기간에 쓰려고 일부러 둔 알림이다(2026-11-25 확인). 연습이 끝났다(2026-11-30). 콘솔에서 고치지 않고, 그대로 가져온 뒤 금액과 함께 코드로 지운다 |
+
+2026-12-01 위 표의 목표대로 코드로 바꿔 `apply`했다(⑤). 예산은 이름이 바뀌어 교체됐고 시작일은 2026-12-01이다. 토픽 정책은 콘솔이 넣은 기본 문장(동작 8개, `AWS:SourceOwner` 조건)을 그대로 두고 Budgets 문장을 더했다. Budgets 문장의 조건은 [AWS Budgets 문서](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-sns-policy.html) 예시대로 `aws:SourceAccount`와 `aws:SourceArn`(`arn:aws:budgets::<계정ID>:*`)이다. 정책은 `aws_sns_topic_policy` 하나로만 관리하고 `aws_sns_topic`에는 `policy`를 쓰지 않는다.
