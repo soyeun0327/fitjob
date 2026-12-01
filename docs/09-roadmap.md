@@ -35,6 +35,7 @@
 | 변경 | Phase 1 현황: `bootstrap` import 완료와 남은 순서 (2026-12-01) |
 | 변경 | Phase 1 현황: `bootstrap` ④ state S3 이전 완료 (2026-12-01) |
 | 변경 | Phase 1 현황: `bootstrap` 완료, 7장에 1행 (2026-12-01) |
+| 변경 | 7장: `(커밋 전)` 2행을 PR #10으로 고침 (2026-12-01) |
 | 가정 | 1인, 주 20시간, 2026-11-09(월) 시작, 16주 (콘솔 구축 후 Terraform으로 가져오는 방식이라 Phase 1·3을 1주씩 늘림. Phase 0이 2주 늘어남) |
 
 > 주당 투입 시간은 20시간으로 확인했다(2026-11-10, [요구사항 Q-07](01-requirements.md#9-미결-사항-구현-전-확인)).
@@ -292,5 +293,5 @@ PR로 병합한 작업은 커밋 해시 대신 **PR 번호**를 적는다. 스�
 | 2026-11-28 | 0 | Terraform 실습 모음에 기초 연습 문제 5개, 실습 4 참고 메모 3개 추가(연습 문제 정답 코드 `fmt`·`validate`, 처음 plan 개수, 오류 메시지를 실제 출력으로 확인) | [#6](https://github.com/soyeun0327/fitjob/pull/6) |
 | 2026-11-28 | 0 | Terraform 실습 모음 기초 연습 문제에 참고 사이트(공식 문서 주소) 추가 | [#8](https://github.com/soyeun0327/fitjob/pull/8) |
 | 2026-11-30 | 1 | Terraform 실습 모음 실습 6에 backend 블록 참고 메모 5개, 실습 7에 스택 나누기 참고 메모 3개, 실습 9에 `moved`·`removed` 참고 메모 2개, 실습 10에 모듈 참고 메모 4개 추가(실습 6은 Terraform 1.17 문서·변경 기록, 로컬 `init`·`plan` 오류 메시지로 확인) | [#8](https://github.com/soyeun0327/fitjob/pull/8) |
-| 2026-11-30 | 1 | Phase 1 시작: state 버킷 이름·코드 작성 방식·커밋하지 않는 값 결정(인프라 명세 8.2·10.3·13.3), `*.tf` 훅(fmt·validate, `scripts/check_tf_hook.py`), tflint·checkov 설치 스크립트, `infra/.tflint.hcl`, `infra/CLAUDE.md`, `.gitignore`에 `*.tfvars`·`*.tfbackend`·`generated*.tf` | (커밋 전) |
-| 2026-12-01 | 1 | `bootstrap` 완료: 콘솔 리소스 9개 import, state를 S3로 이전, 코드로 예산 $100·알림 SNS·토픽 정책·버킷 수명 주기·`ManagedBy=terraform` 반영, `plan` "No changes", checkov 예외 5개 사유 주석 | (커밋 전) |
+| 2026-11-30 | 1 | Phase 1 시작: state 버킷 이름·코드 작성 방식·커밋하지 않는 값 결정(인프라 명세 8.2·10.3·13.3), `*.tf` 훅(fmt·validate, `scripts/check_tf_hook.py`), tflint·checkov 설치 스크립트, `infra/.tflint.hcl`, `infra/CLAUDE.md`, `.gitignore`에 `*.tfvars`·`*.tfbackend`·`generated*.tf` | [#10](https://github.com/soyeun0327/fitjob/pull/10) |
+| 2026-12-01 | 1 | `bootstrap` 완료: 콘솔 리소스 9개 import, state를 S3로 이전, 코드로 예산 $100·알림 SNS·토픽 정책·버킷 수명 주기·`ManagedBy=terraform` 반영, `plan` "No changes", checkov 예외 5개 사유 주석 | [#10](https://github.com/soyeun0327/fitjob/pull/10) |
